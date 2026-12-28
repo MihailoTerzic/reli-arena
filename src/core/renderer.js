@@ -1,10 +1,10 @@
-// Renderer, scena, kamera, nebo, sunce i svetla ("pustinjsko predvecerje")
+// renderer, scene, sky, sun
 import * as THREE from 'three';
 import { CFG } from './config.js';
 
-export const SUN_DIR = new THREE.Vector3(70, 36, -90).normalize();     // nisko sunce (~18° nad horizontom)
+export const SUN_DIR = new THREE.Vector3(70, 36, -90).normalize();  // low sun
 
-// nebo: kupola sa vertikalnim gradijentom (indigo -> ruzicasta -> narandzasta na horizontu)
+// the sky is a dome with a gradient
 function createSky() {
   const g = new THREE.SphereGeometry(380, 32, 16);
   const pos = g.attributes.position, col = new Float32Array(pos.count * 3);
@@ -69,7 +69,7 @@ export function createRenderer(canvas) {
     camera.updateProjectionMatrix();
   });
 
-  // nebo i sunce prate kameru, senka prati auto
+  // sky follows the camera, shadow follows the car
   function followCamera(carPos) {
     sun.position.copy(carPos).addScaledVector(SUN_DIR, 120);
     sun.target.position.copy(carPos);

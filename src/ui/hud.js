@@ -1,4 +1,4 @@
-// HUD: brzinometar, turbo traka, poeni, poruke (toast) i savet "Auto je na krovu"
+// HUD: speedometer, boost bar, score, toasts and the 'car is on its roof' hint
 import { Score } from '../game/score.js';
 
 const $ = (id) => document.getElementById(id);
@@ -23,7 +23,7 @@ export class Hud {
 
   setTotal(n) { this.sc.t.textContent = n; }
 
-  /** Osvezava poene (4x u sekundi ili cim se nesto sruši). Vraca true kad je sve srušeno. */
+  /* Updates the score (4x per second or when something gets smashed). Returns true once everything is smashed. */
   tickScore(score, dt) {
     this.scoreAcc += dt;
     if (this.scoreAcc <= 0.25 && !score.changed) return false;

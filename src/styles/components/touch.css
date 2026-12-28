@@ -1,4 +1,4 @@
-/* Kontrole za telefon/tablet: dzojstik levo, dugmad desno */
+/* Touch controls: joystick on the left, buttons on the right */
 @layer components {
   body.touch canvas, body.touch #touch * { touch-action: none; }
 

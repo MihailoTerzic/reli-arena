@@ -4,25 +4,25 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { stripNonMesh } from '../core/assets.js';
 import { heightAt, waterDepthAt, inMud } from '../world/terrain.js';
 
-const S = 0.75;                 // razmera modela džipa (da bude oko 4.3 m dug)
+const S = 0.75;  // model scale (car ends up ~4.3 m long)
 const UP = new THREE.Vector3(0, 1, 0);
 
 export class Jeep {
   constructor(scene, world, jeepScene, materials) {
     this.scene = scene; this.world = world;
-    this.boost = 1;             // 0..1 energija turbo-a
+    this.boost = 1;  // 0..1 boost energy
     this.boosting = false;
     this.handbrake = false;
-    this.terrain = 'sand';      // 'sand' | 'water' | 'mud' (za HUD)
+    this.terrain = 'sand';  // 'sand' | 'water' | 'mud'
     this.steer = 0;
-    this.speed = 0;             // m/s, pozitivno unapred
+    this.speed = 0;  // m/s, positive = forward
     this.grounded = false;
     this.flippedTime = 0;
 
     stripNonMesh(jeepScene);
     jeepScene.updateMatrixWorld(true);
 
-    // ---- 1) pronadji tockove u prostoru modela ----
+    // 1) find the wheels in model space
     const meshes = [];
     jeepScene.traverse((o) => { if (o.isMesh) meshes.push(o); });
     const info = meshes.map((m) => {
@@ -30,13 +30,13 @@ export class Jeep {
       return { m, c: b.getCenter(new THREE.Vector3()), s: b.getSize(new THREE.Vector3()) };
     });
     const tyres = info.filter((i) => i.s.x < 0.4 && i.s.y > 0.55 && i.s.y < 0.9 && i.s.z > 0.55 && i.s.z < 0.9 && i.c.y < 0.7);
-    if (tyres.length !== 4) console.warn('Ocekivana 4 tocka, nadjeno:', tyres.length);
+    if (tyres.length !== 4) console.warn('expected 4 wheels, found:', tyres.length);
 
     const wheelCenters = tyres.map((t) => t.c.clone());
     const radius = tyres.reduce((a, t) => a + (t.s.y + t.s.z) / 4, 0) / tyres.length;
     const mid = wheelCenters.reduce((a, c) => a.add(c), new THREE.Vector3()).multiplyScalar(1 / wheelCenters.length);
 
-    // ---- 2) izdvoji delove tocka (guma + felna) u zasebne grupe ----
+    // 2) split the wheel parts (tyre + rim) into their own groups
     const wheelGroups = wheelCenters.map((c) => {
       const pivot = new THREE.Group();
       pivot.position.copy(c);
@@ -47,7 +47,7 @@ export class Jeep {
       }
       jeepScene.remove(pivot);
       pivot.position.set(0, 0, 0);
-      const inner = new THREE.Group();     // razmera modela
+      const inner = new THREE.Group();  // model scale
       inner.scale.setScalar(S);
       inner.add(pivot);
       const outer = new THREE.Group();
@@ -57,7 +57,7 @@ export class Jeep {
     });
     this.wheelGroups = wheelGroups;
 
-    // ---- 3) karoserija (203 mala dela spajamo po materijalu: manje draw call-ova) ----
+    // 3) body: 203 small meshes merged by material (fewer draw calls)
     mergeByMaterial(jeepScene);
     jeepScene.position.set(-mid.x, 0, -mid.z);
     const bodyInner = new THREE.Group();
@@ -73,9 +73,9 @@ export class Jeep {
     this.bodyHolder = bodyHolder;
     this.modelWheelY = (wheelCenters.reduce((a, c) => a + c.y, 0) / 4);
 
-    // ---- 4) fizicko telo i RaycastVehicle ----
+    // 4) physics body and RaycastVehicle
     const chassis = new CANNON.Body({ mass: 220, material: materials.car });
-    // kutija je podignuta (offset +0.55) da šasija ne struže po terenu; točkovi se oslanjaju na raycast
+    // box is raised (+0.55) so the chassis does not scrape the ground, wheels rely on the raycast
     chassis.addShape(new CANNON.Box(new CANNON.Vec3(0.8, 0.34, 1.65)), new CANNON.Vec3(0, 0.55, 0));
     chassis.linearDamping = 0.02;
     chassis.angularDamping = 0.35;
@@ -104,7 +104,7 @@ export class Jeep {
     };
     this.front = []; this.rear = [];
     wheelCenters.forEach((c, i) => {
-      const x = (c.x - mid.x) * S, z = (c.z - mid.z) * S;   // prednji kraj modela je ka -Z
+      const x = (c.x - mid.x) * S, z = (c.z - mid.z) * S;  // model front points to -Z
       this.vehicle.addWheel({ ...opts, chassisConnectionPointLocal: new CANNON.Vec3(x, this.connY, z) });
       if (z < 0) this.front.push(i); else this.rear.push(i);
     });
@@ -112,7 +112,7 @@ export class Jeep {
     this.radius = radius * S;
     this.gripSlip = opts.frictionSlip;
 
-    // ---- 5) plamen iz auspuha (turbo) ----
+    // 5) exhaust flames (boost)
     this.flames = [];
     for (const side of [-1, 1]) {
       const g = new THREE.ConeGeometry(0.11, 1, 8, 1, true); g.translate(0, 0.5, 0);
@@ -123,7 +123,7 @@ export class Jeep {
         color: 0xffe9a0, transparent: true, opacity: 0.95, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide }));
       const f = new THREE.Group();
       f.add(outer); f.add(inner);
-      f.rotation.x = Math.PI / 2;           // vrh ka +Z (nazad)
+      f.rotation.x = Math.PI / 2;  // tip points to +Z (backwards)
       f.position.set(side * 0.42, -0.12, 2.05);
       f.visible = false;
       this.visual.add(f);
@@ -131,7 +131,7 @@ export class Jeep {
     }
   }
 
-  // Poziva se jednom posle prvih koraka simulacije da namesti vizuelni model tačno na tockove
+  // called once after the first sim steps, snaps the visual model onto the wheels
   calibrate() {
     const susp = this.vehicle.wheelInfos.reduce((a, w) => a + w.suspensionLength, 0) / 4;
     const wheelLocalY = this.connY - susp;
@@ -149,7 +149,7 @@ export class Jeep {
     for (let i = 0; i < 4; i++) { this.vehicle.applyEngineForce(0, i); this.vehicle.setBrake(0, i); this.vehicle.setSteeringValue(0, i); }
   }
 
-  // F: okreni auto na tocka i ostavi ga na istom mestu (isti pravac, bez poništavanja scene)
+  // F: put the car back on its wheels, same spot and heading
   flip() {
     const c = this.chassis;
     const f = this.forwardDir();
@@ -179,13 +179,13 @@ export class Jeep {
     const upv = new THREE.Vector3(0, 1, 0).applyQuaternion(new THREE.Quaternion(ch.quaternion.x, ch.quaternion.y, ch.quaternion.z, ch.quaternion.w));
     this.grounded = v.wheelInfos.filter((w) => w.isInContact).length;
 
-    // ---- turbo ----
+    // boost
     const wantBoost = input.boost && this.boost > 0.02 && input.up;
     this.boosting = wantBoost;
     if (wantBoost) this.boost = Math.max(0, this.boost - dt / 2.6);
     else this.boost = Math.min(1, this.boost + dt / 6);
 
-    // ---- gas / kočnica ----
+    // throttle / brake
     const maxSpeed = this.boosting ? 36 : 23;
     let engine = 0, brake = 0;
     const throttle = (input.up ? 1 : 0) - (input.down ? 1 : 0);
@@ -198,22 +198,22 @@ export class Jeep {
     }
     for (let i = 0; i < 4; i++) { v.applyEngineForce(engine, i); v.setBrake(brake, i); }
     if (this.boosting) {
-      // dodatni potisak duž pravca vožnje; slabi kako se brzina približava ograničenju
+      // extra push along the heading, fades as speed nears the limit
       const k = THREE.MathUtils.clamp((maxSpeed - this.speed) / 6, 0, 1);
       const f = fwd.clone().multiplyScalar(ch.mass * 12 * k);
-      ch.applyForce(new CANNON.Vec3(f.x, f.y, f.z));   // bez tacke napada: sila kroz centar mase (nema obrtnog momenta)
+      ch.applyForce(new CANNON.Vec3(f.x, f.y, f.z));  // no application point: force through the center of mass, no torque
     }
 
-    // ---- upravljanje: manji ugao pri većoj brzini ----
-    // ugao skretanja opada sa brzinom (inace se pri 100+ km/h auto okrene oko svoje ose)
+    // steering: smaller angle at higher speed
+    // steering angle drops with speed (otherwise the car spins at 100+ km/h)
     const sp = Math.abs(this.speed);
-    const maxSteer = Math.min(0.55, Math.max(0.03, 16 * 2.5 / Math.max(1, sp * sp)));   // bocno ubrzanje <= ~16 m/s²
-    const axis = input.steerAxis != null ? input.steerAxis : ((input.left ? 1 : 0) - (input.right ? 1 : 0));   // dzojstik daje analogno upravljanje
+    const maxSteer = Math.min(0.55, Math.max(0.03, 16 * 2.5 / Math.max(1, sp * sp)));  // lateral accel <= ~16 m/s²
+    const axis = input.steerAxis != null ? input.steerAxis : ((input.left ? 1 : 0) - (input.right ? 1 : 0));  // joystick gives analog steering
     const target = axis * maxSteer;
     this.steer += (target - this.steer) * Math.min(1, dt * (sp > 20 ? 5 : 9));
     for (const i of this.front) v.setSteeringValue(this.steer, i);
 
-    // ---- ručna kočnica (Space): zadnji tockovi klize, auto zanosi ----
+    // handbrake (Space): rear wheels slide, car drifts
     const hb = !!input.handbrake && this.grounded >= 1;
     this.handbrake = hb;
     for (const i of this.rear) {
@@ -221,13 +221,13 @@ export class Jeep {
       if (hb) { v.setBrake(5, i); v.applyEngineForce(engine * 0.5, i); }
     }
     if (hb && sp > 5) {
-      // arkadni zanos: skretanje dodatno okrece nos, a brzina se polako gubi
+      // arcade drift: steering turns the nose extra, speed bleeds off slowly
       const dir = (input.left ? 1 : 0) - (input.right ? 1 : 0);
       ch.angularVelocity.y += dir * dt * 4.5 * Math.min(1, sp / 12);
       ch.velocity.x *= 1 - dt * 0.25; ch.velocity.z *= 1 - dt * 0.25;
     }
 
-    // ---- voda i blato: otpor i slabiji motor ----
+    // water and mud: drag and a weaker engine
     const px = ch.position.x, pz = ch.position.z;
     const wd = waterDepthAt(px, pz), muddy = inMud(px, pz) && ch.position.y < 0.9;
     this.terrain = wd > 0.12 && ch.position.y < 0.5 ? 'water' : muddy ? 'mud' : 'sand';
@@ -239,63 +239,63 @@ export class Jeep {
       if (this.terrain === 'mud') for (let i = 0; i < 4; i++) v.applyEngineForce(engine * 0.75, i);
     }
 
-    // ---- pomoć pri stabilnosti na tlu: smanji bočno klizanje i prekomerno okretanje ----
+    // ground stability: less side slip and over-rotation
     if (this.grounded >= 1) {
       const quat = new THREE.Quaternion(ch.quaternion.x, ch.quaternion.y, ch.quaternion.z, ch.quaternion.w);
       const right = new THREE.Vector3(1, 0, 0).applyQuaternion(quat);
       const lat = vel.dot(right);
       const grip = Math.min(1, dt * (this.boosting ? 6 : 3.5)) * (this.grounded >= 3 ? 1 : 0.5) * (this.handbrake ? 0.12 : 1);
       ch.velocity.x -= right.x * lat * grip; ch.velocity.y -= right.y * lat * grip; ch.velocity.z -= right.z * lat * grip;
-      // ogranicenje ugaone brzine oko vertikale (najvise ~1.6 rad/s pri velikoj brzini)
+      // cap yaw rate (about 1.6 rad/s at high speed)
       const yawMax = this.handbrake ? 3.2 : Math.min(2.2, 16 / Math.max(1, sp));
       if (Math.abs(ch.angularVelocity.y) > yawMax) ch.angularVelocity.y *= Math.max(0, 1 - dt * 10);
-      // priguši kotrljanje oko uzdužne ose (sprecava prevrtanje u brzim skretanjima)
+      // damp roll so fast turns don't flip the car
       const rollW = ch.angularVelocity.x * fwd.x + ch.angularVelocity.y * fwd.y + ch.angularVelocity.z * fwd.z;
       const rk = Math.min(1, dt * 4);
       ch.angularVelocity.x -= fwd.x * rollW * rk; ch.angularVelocity.y -= fwd.y * rollW * rk; ch.angularVelocity.z -= fwd.z * rollW * rk;
     }
 
-    // ---- kontrola u vazduhu: A/D blagi okret + automatsko poravnanje nosa sa putanjom leta ----
+    // air control: A/D turn a bit, nose auto-aligns with the flight path
     if (this.grounded === 0) {
       const quat = new THREE.Quaternion(ch.quaternion.x, ch.quaternion.y, ch.quaternion.z, ch.quaternion.w);
       const right = new THREE.Vector3(1, 0, 0).applyQuaternion(quat);
-      const pitch = (input.up ? 1 : 0) - (input.down ? 1 : 0);          // W spusta nos
+      const pitch = (input.up ? 1 : 0) - (input.down ? 1 : 0);  // W lowers the nose
       const yaw = (input.left ? 1 : 0) - (input.right ? 1 : 0);
-      // nagib nosa je ogranicen (+-35°): bez toga W u dugom skoku obara nos do vertikale i auto se vrti
+      // pitch is limited (+-35°), otherwise W in a long jump points the nose straight down
       const pitchAng = Math.asin(THREE.MathUtils.clamp(fwd.y, -1, 1));
       const canPitch = (pitch > 0 && pitchAng > -0.6) || (pitch < 0 && pitchAng < 0.6);
-      // okret u vazduhu je ogranicen (~17° u odnosu na pravac leta) da auto ne sleti bocno
+      // yaw in the air is limited (~17° off the flight path) so it doesn't land sideways
       let sinErr = 0;
       const vxz = Math.hypot(vel.x, vel.z), fxz = Math.hypot(fwd.x, fwd.z);
-      if (vxz > 4 && fxz > 0.2) sinErr = (fwd.z * vel.x - fwd.x * vel.z) / (vxz * fxz);   // + : pravac leta je levo od nosa
+      if (vxz > 4 && fxz > 0.2) sinErr = (fwd.z * vel.x - fwd.x * vel.z) / (vxz * fxz);  // + : flight path is left of the nose
       const yawOk = Math.abs(sinErr) < 0.3 || Math.sign(yaw) === Math.sign(sinErr);
       const a = right.multiplyScalar(0).addScaledVector(UP, (yawOk ? yaw : 0) * dt * 1.6);
       a.y += sinErr * dt * 5.0;
-      // blago poravnanje nosa sa pravcem leta i izravnavanje kotrljanja (arkadni osecaj)
+      // gently align the nose with the flight path and level the roll (arcade feel)
       if (vel.length() > 4) {
         const vd = vel.clone().normalize();
         a.addScaledVector(new THREE.Vector3().crossVectors(fwd, vd), dt * 1.6);
       }
       a.addScaledVector(new THREE.Vector3().crossVectors(upv, UP), dt * 3.0);
-      const damp = Math.max(0, 1 - dt * 2.2);               // prigusenje rotacije u vazduhu
+      const damp = Math.max(0, 1 - dt * 2.2);  // rotation damping in the air
       ch.angularVelocity.x = ch.angularVelocity.x * damp + a.x;
       ch.angularVelocity.y = ch.angularVelocity.y * damp + a.y;
       ch.angularVelocity.z = ch.angularVelocity.z * damp + a.z;
-      // jako prigusenje kotrljanja (oko uzdužne ose) - auto sleće na tocka, ne na bok
+      // strong roll damping, car lands on its wheels not its side
       const rw = ch.angularVelocity.x * fwd.x + ch.angularVelocity.y * fwd.y + ch.angularVelocity.z * fwd.z;
       const rr = Math.min(1, dt * 6);
       ch.angularVelocity.x -= fwd.x * rw * rr; ch.angularVelocity.y -= fwd.y * rw * rr; ch.angularVelocity.z -= fwd.z * rw * rr;
     }
 
-    // ---- sigurnosno ogranicenje ugaone brzine (sprecava numericki "pomamljenog" auto) ----
+    // safety cap on angular speed (avoids numerical explosions)
     const w2 = ch.angularVelocity.lengthSquared();
     if (w2 > 49) ch.angularVelocity.scale(7 / Math.sqrt(w2), ch.angularVelocity);
 
-    // ---- da li je prevrnut ----
+    // flipped?
     if (upv.y < 0.25 && Math.abs(this.speed) < 3) this.flippedTime += dt; else this.flippedTime = 0;
   }
 
-  // Vizuelna sinhronizacija (interpolirano stanje za glatko iscrtavanje)
+  // visual sync (interpolated state for smooth rendering)
   sync(time) {
     const ch = this.chassis;
     const ip = ch.interpolatedPosition, iq = ch.interpolatedQuaternion;
@@ -308,7 +308,7 @@ export class Jeep {
     const tmp = new THREE.Vector3(), q = new THREE.Quaternion();
     for (let i = 0; i < 4; i++) {
       const wi = this.vehicle.wheelInfos[i];
-      const contact = wi.isInContact;          // updateWheelTransform() resetuje ovaj flag
+      const contact = wi.isInContact;  // updateWheelTransform() resets this flag
       this.vehicle.updateWheelTransform(i);
       wi.isInContact = contact;
       const t = wi.worldTransform;
@@ -320,7 +320,7 @@ export class Jeep {
       g.quaternion.copy(iqT).multiply(q);
     }
 
-    // plamen
+    // flames
     for (const f of this.flames) {
       f.visible = this.boosting;
       if (this.boosting) {
@@ -332,7 +332,7 @@ export class Jeep {
   }
 }
 
-// Spaja sve mesh-eve unutar `root` (u njegovom lokalnom prostoru) po materijalu
+// merges every mesh under `root` (in its local space) by material
 function mergeByMaterial(root) {
   root.updateMatrixWorld(true);
   const inv = new THREE.Matrix4().copy(root.matrixWorld).invert();
@@ -350,7 +350,7 @@ function mergeByMaterial(root) {
     groups.get(key).geos.push(g);
     m.parent.remove(m);
   }
-  // izbaci prazne grupe cvorova
+  // drop empty node groups
   for (const c of [...root.children]) root.remove(c);
   for (const { material, geos } of groups.values()) {
     root.add(new THREE.Mesh(mergeGeometries(geos, false), material));

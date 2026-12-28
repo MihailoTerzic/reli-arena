@@ -1,4 +1,4 @@
-// Ulazna tacka: povezuje renderer, fiziku, igru, kameru, ulaz, HUD i menije, pa pokrece glavnu petlju.
+// wires everything together, then runs the loop
 import { CFG } from './core/config.js';
 import { IS_TOUCH } from './core/device.js';
 import { createRenderer } from './core/renderer.js';
@@ -15,12 +15,12 @@ import { initTouch } from './ui/touch.js';
 const $ = (id) => document.getElementById(id);
 const canvas = $('c');
 
-// ---- osnova: grafika + fizika + modeli ----
+// graphics, physics, models
 const gfx = createRenderer(canvas);
 const { world, mats } = createPhysics();
 const { jeepScene, assets } = await loadGameAssets();
 
-// ---- igra ----
+// game
 const sound = new Sound();
 const hud = new Hud();
 const game = createGame({ scene: gfx.scene, world, mats, assets, jeepScene, sound });
@@ -28,13 +28,13 @@ const { jeep, score, structures, props, terrain } = game;
 hud.setTotal(score.total);
 
 const rig = new CameraRig(gfx.camera, canvas, $('lockhint'));
-const clock = { last: performance.now() / 1000 };       // vreme prethodnog frejma (resetuje se posle pauze)
+const clock = { last: performance.now() / 1000 };  // time of the previous frame
 
 const resetCar = () => { game.resetCar(); rig.snap(); };
 const resetAll = () => { game.resetAll(); rig.snap(); };
 const input = createInput({ onReset: resetCar, onFlip: () => jeep.flip() });
 
-// ---- meniji i kontrole na dodir ----
+// menus and touch
 const menus = new Menus({
   canvas, sound, input,
   showStart: CFG.showStartScreen,
@@ -45,17 +45,17 @@ const menus = new Menus({
 });
 initTouch({ input, orbit: rig.orbit, canvas, onFlip: () => jeep.flip(), onPause: () => menus.togglePause(), onRestart: resetCar });
 
-// audio kontekst sme da krene tek posle korisnicke radnje
+// browsers only allow audio after a user gesture
 for (const ev of ['keydown', 'pointerdown']) window.addEventListener(ev, () => sound.unlock());
 
-// ---- glavna petlja ----
+// main loop
 let idleRenderAt = -99;
 let stuckT = 0, stuckToastAt = -99;
 
 function frame() {
   requestAnimationFrame(frame);
   const now = performance.now() / 1000;
-  if (!menus.started) { if (now - idleRenderAt < 0.3) return; idleRenderAt = now; }   // na start ekranu scena stoji: crtaj retko da telefon ne guši
+  if (!menus.started) { if (now - idleRenderAt < 0.3) return; idleRenderAt = now; }  // start screen: render rarely
 
   const dt = Math.min(0.1, now - clock.last);
   clock.last = now;
@@ -64,22 +64,22 @@ function frame() {
     terrain.update(dt);
     structures.wakeNear(jeep.chassis.position);
 
-    // ako se gas drzi a auto ne ide, ponudi pomoc
+    // stuck? show a hint
     if ((input.up || input.down) && Math.abs(jeep.speed) < 0.8) stuckT += dt; else stuckT = 0;
     if (stuckT > 3 && now - stuckToastAt > 15) {
       stuckToastAt = now; stuckT = 0;
-      hud.showToast(IS_TOUCH ? 'Zaglavio si? Probaj FLIP ili ↺' : 'Zaglavio si? Probaj rikverc, F (okreni auto) ili R (vrati auto)', 4500);
+      hud.showToast(IS_TOUCH ? 'Stuck? Try FLIP or ↺' : 'Stuck? Try reverse, F (flip car) or R (reset car)', 4500);
     }
 
     jeep.update(dt, input);
     world.step(CFG.fixedStep, dt, CFG.maxSubSteps);
 
     sound.update(dt, jeep, input);
-    if (!score.started && Math.abs(jeep.speed) > 2) score.started = true;      // tajmer krece kad auto krene
+    if (!score.started && Math.abs(jeep.speed) > 2) score.started = true;  // timer starts when the car first moves
     score.update(dt);
-    if (hud.tickScore(score, dt)) { hud.showToast('Sve srušeno! Vreme ' + score.timeText(), 6000); sound.pling(); }
+    if (hud.tickScore(score, dt)) { hud.showToast('All smashed! Time ' + score.timeText(), 6000); sound.pling(); }
 
-    if (jeep.chassis.position.y < -15) resetCar();             // pad sa mape
+    if (jeep.chassis.position.y < -15) resetCar();  // fell off the map
     hud.setFlipHint(jeep.flippedTime > 1.5);
   }
 
@@ -92,8 +92,8 @@ function frame() {
   hud.updateSpeed(jeep);
 }
 
-// ---- start ----
-if (import.meta.env.DEV) {       // samo u razvoju (npm run dev): pristup iz konzole pregledaca
+// start
+if (import.meta.env.DEV) {  // dev only, handy from the console
   window.__game = { score, sound, orbit: rig.orbit, world, jeep, props, structures, camera: gfx.camera, scene: gfx.scene, renderer: gfx.renderer, input };
 }
 const loading = $('loading');

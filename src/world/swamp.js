@@ -1,4 +1,4 @@
-// Vizuelni detalji mocvare (bez fizike): trska, rogoz, lokvanji, balvani, trupci, busenje trave.
+// swamp decoration (no physics): reeds, cattails, lily pads, rocks, logs, grass tufts
 import * as THREE from 'three';
 import { LAKE, ISLAND, WATER_Y, lakeDist, lakeWarp, heightAt } from './terrain.js';
 
@@ -18,7 +18,7 @@ export function createSwamp(scene) {
     scene.add(im);
     return im;
   };
-  // nasumicna tacka u prstenu [r0,r1] (u jedinicama jezera: R = obala)
+  // random point in a ring [r0,r1] (lake units: R = shore)
   const ring = (r0, r1, tries = 50) => {
     for (let t = 0; t < tries; t++) {
       const th = R() * Math.PI * 2, rr = (r0 + R() * (r1 - r0)) * lakeWarp(th);
@@ -28,7 +28,7 @@ export function createSwamp(scene) {
   };
   const land = (x, z) => heightAt(x, z);
 
-  // ---- trska + rogoz ----
+  // reeds and cattails
   const reeds = [], cats = [];
   for (let i = 0; i < 800; i++) {
     const [x, z] = ring(LAKE.R - 4, LAKE.R + 5);
@@ -36,7 +36,7 @@ export function createSwamp(scene) {
     reeds.push({ x, y, z, sy: s, rx: (R() - 0.5) * 0.2, rz: (R() - 0.5) * 0.2 });
     if (R() < 0.35) cats.push({ x: x + 0.04, y: y + 1.25 * s, z, sy: 1 });
   }
-  for (let i = 0; i < 200; i++) {                   // trska i u plitkoj vodi usred jezera
+  for (let i = 0; i < 200; i++) {  // reeds in the shallow water too
     const [x, z] = ring(0.55 * LAKE.R, LAKE.R - 5);
     if (land(x, z) < -1.0) continue;
     reeds.push({ x, y: land(x, z), z, sy: 0.9 + R() * 0.9, rx: (R() - 0.5) * 0.2, rz: (R() - 0.5) * 0.2 });
@@ -46,7 +46,7 @@ export function createSwamp(scene) {
   const catGeo = new THREE.CylinderGeometry(0.05, 0.05, 0.38, 6);
   place(cats, catGeo, new THREE.MeshLambertMaterial({ color: 0x4a2f1c }));
 
-  // ---- lokvanji (plutaju na povrsini) + cvetovi ----
+  // lily pads (float on the surface) and flowers
   const pads = [], flowers = [];
   for (let i = 0; i < 260; i++) {
     const [x, z] = ring(2, LAKE.R - 3);
@@ -59,7 +59,7 @@ export function createSwamp(scene) {
   place(pads, padGeo, new THREE.MeshLambertMaterial({ color: 0x4f9a3a, side: THREE.DoubleSide }));
   place(flowers, new THREE.SphereGeometry(0.13, 6, 4), new THREE.MeshLambertMaterial({ color: 0xf6a3c6, emissive: 0x401020 }));
 
-  // ---- balvani oko obale i ostrva ----
+  // rocks around the shore and the island
   const rocks = [];
   for (let i = 0; i < 60; i++) {
     let x, z;
@@ -70,7 +70,7 @@ export function createSwamp(scene) {
   }
   place(rocks, new THREE.IcosahedronGeometry(0.7, 0), new THREE.MeshLambertMaterial({ color: 0x6d6153, flatShading: true }), { shadow: true });
 
-  // ---- oboreni trupci na obali (samo za izgled) ----
+  // fallen logs on the shore (visual only)
   const logs = [];
   for (let i = 0; i < 14; i++) {
     const [x, z] = ring(LAKE.R - 2, LAKE.R + 1.5);
@@ -79,7 +79,7 @@ export function createSwamp(scene) {
   const logGeo = new THREE.CylinderGeometry(0.22, 0.26, 1, 7);
   place(logs, logGeo, new THREE.MeshLambertMaterial({ color: 0x5a3d28 }), { shadow: true });
 
-  // ---- busenje trave i zbunje (ostrvo + obala) ----
+  // grass tufts and bushes (island + shore)
   const tufts = [];
   for (let i = 0; i < 320; i++) {
     let x, z;

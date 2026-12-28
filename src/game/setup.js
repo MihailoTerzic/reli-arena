@@ -1,4 +1,4 @@
-// Sastavlja svet igre: teren, drveće, jezero, predmeti, zidovi od sanduka, džip i poeni
+// builds the whole world
 import { createTerrain } from '../world/terrain.js';
 import { Props, createTrees } from '../world/props.js';
 import { createSwamp } from '../world/swamp.js';
@@ -21,7 +21,7 @@ export function createGame({ scene, world, mats, assets, jeepScene, sound }) {
     sound.impact(e.body.kind || (e.body.mass === 0 ? 'rock' : 'other'), Math.abs(e.contact.getImpactVelocityAlongNormal()));
   });
 
-  // da se sve slegne pre prvog frejma
+  // let physics settle before the first frame
   jeep.reset(SPAWN.x, SPAWN.z, 0);
   for (let i = 0; i < 120; i++) world.step(1 / 60);
   jeep.calibrate();

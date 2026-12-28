@@ -4,7 +4,7 @@ import { CFG } from '../core/config.js';
 
 const A = CFG.arena;
 
-// Rampe: pozicija, pravac (0 = ka -Z), duzina, sirina, visina
+// ramps: position, heading (0 = toward -Z), length, width, height
 const RAMPS = [
   { x: 0,   z: -38,  a: 0,            len: 20, wid: 10, h: 6.0 },
   { x: -46, z: -70,  a: 0.55,         len: 16, wid: 9,  h: 3.8 },
@@ -14,36 +14,36 @@ const RAMPS = [
   { x: -10, z: 84,   a: -2.4,         len: 12, wid: 8,  h: 2.8 },
   { x: 92,  z: 78,   a: -2.0,         len: 15, wid: 9,  h: 3.6 },
   { x: -96, z: -40,  a: 0.25,         len: 21, wid: 10, h: 6.5 },
-  { x: -118, z: 112, a: Math.PI / 2,  len: 14, wid: 9,  h: 3.4 },   // skakaonica na visoravni planine
+  { x: -118, z: 112, a: Math.PI / 2,  len: 14, wid: 9,  h: 3.4 },  // jump on the mountain plateau
   { x: 134, z: 8,    a: 0,            len: 15, wid: 9,  h: 3.6 },
   { x: -128, z: -108, a: 1.57,        len: 15, wid: 9,  h: 3.4 },
 ];
-// Humke ("whoops") - niz malih uzvisenja
+// whoops: a row of small bumps
 const BUMPS = [];
 for (let i = 0; i < 7; i++) BUMPS.push({ x: 34, z: 6 + i * 7, r: 3.8, h: 0.5 });
 for (let i = 0; i < 6; i++) BUMPS.push({ x: -30 + i * 7, z: -12, r: 3.8, h: 0.5 });
 
-// Voda: reka kroz celu mapu (istok-zapad), jezero i blatne barice
+// water: a river across the map (east-west), a lake and mud pits
 export const WATER_Y = -0.3;
 export const RIVER = {
   halfW: 3.5,
   z: (x) => 45 + 14 * Math.sin(0.035 * x + 3),
   slope: (x) => 14 * 0.035 * Math.cos(0.035 * x + 3),
 };
-export const LAKE = { x: 100, z: -98, R: 48 };       // veliko mocvarno jezero u jugoistocnom cosku
-export const ISLAND = { x: 110, z: -90, R: 8 };         // ostrvo sa drvetom
-// normalizovano rastojanje od centra jezera (oblik jezera je blago nepravilan; <R znaci unutar jezera)
+export const LAKE = { x: 100, z: -98, R: 48 };  // big swamp lake in the south-east corner
+export const ISLAND = { x: 110, z: -90, R: 8 };  // island with a tree
+// normalized distance from the lake center (slightly irregular shape; < R = inside)
 export function lakeWarp(th) { return 1 + 0.12 * Math.sin(3 * th + 1) + 0.07 * Math.sin(5 * th + 2); }
 export function lakeDist(x, z) {
   const dx = x - LAKE.x, dz = z - LAKE.z;
   return Math.hypot(dx, dz) / lakeWarp(Math.atan2(dz, dx));
 }
-// ravne podloge ispod zidova od sanduka (da se slazu stabilno)
+// flat pads under the crate walls so they stack stably
 export const WALLS = [
   { x: 4, z: -112, R: 10, y: -0.59, tan: 0 },
   { x: -112, z: -8, R: 10, y: 0.98, tan: Math.PI / 2 },
 ];
-// planinica u severozapadnom coskli: blaga uzbrdica (do ~25°) do visoravni na vrhu
+// mountain in the north-west: gentle slope (up to ~25°) to a plateau on top
 export const MOUNTAIN = { x: -110, z: 112, R: 72, plateau: 11, H: 20 };
 export const MUD = [
   { x: 70, z: 12, R: 7 }, { x: -72, z: -8, R: 6 }, { x: 30, z: -55, R: 6 },
@@ -83,14 +83,14 @@ export function rampMask(x, z) {
 }
 
 export function heightAt(x, z) {
-  // blagi brezuljci, mirni oko pocetne tacke
+  // gentle hills, calm around the start
   const calm = smooth(10, 35, Math.hypot(x, z));
   let h = calm * (1.3 * Math.sin(x * 0.045) * Math.cos(z * 0.04) + 0.6 * Math.sin(x * 0.11 + z * 0.07));
   {
     const dm = Math.hypot(x - MOUNTAIN.x, z - MOUNTAIN.z);
     if (dm < MOUNTAIN.R) {
       const lin = (MOUNTAIN.R - Math.max(dm, MOUNTAIN.plateau)) / (MOUNTAIN.R - MOUNTAIN.plateau);
-      const k = 0.45 * lin + 0.55 * smooth(MOUNTAIN.R, MOUNTAIN.plateau, dm);     // pravilnija padina (do ~26°), mogu da se penju kola
+      const k = 0.45 * lin + 0.55 * smooth(MOUNTAIN.R, MOUNTAIN.plateau, dm);  // even slope (up to ~26°), the car can climb it
       h += MOUNTAIN.H * k + 1.2 * k * (1 - k) * 2 * Math.sin(x * 0.12 + z * 0.05) * Math.cos(z * 0.11);
     }
   }
@@ -99,13 +99,13 @@ export function heightAt(x, z) {
     const d = Math.hypot(x - b.x, z - b.z) / b.r;
     if (d < 1) h += b.h * (0.5 + 0.5 * Math.cos(Math.PI * d));
   }
-  // reka: ravni nasipi (0.35 m) i korito (-0.85 m)
+  // river: flat banks (0.35 m) and a bed (-0.85 m)
   const dr = riverDist(x, z);
   if (dr < RIVER.halfW + 8) {
     h = mix(h, 0.35, smooth(RIVER.halfW + 8, RIVER.halfW + 2.5, dr));
     h = mix(h, -0.85, smooth(RIVER.halfW + 3.2, RIVER.halfW - 1.5, dr));
   }
-  // jezero: duboka udubina (-1.0 m) okruzena ravnom obalom
+  // lake: deep dip (-1.0 m) with a flat shore
   const dl = lakeDist(x, z);
   if (dl < LAKE.R + 9) {
     h = mix(h, 0.35, smooth(LAKE.R + 9, LAKE.R + 2.5, dl));
@@ -117,7 +117,7 @@ export function heightAt(x, z) {
     const dw = Math.hypot(x - w.x, z - w.z);
     if (dw < w.R + 6) h = mix(h, w.y, smooth(w.R + 6, w.R, dw));
   }
-  // blatne barice: plitke udubine
+  // mud pits: shallow dips
   for (const m of MUD) {
     const dm = Math.hypot(x - m.x, z - m.z);
     if (dm < m.R + 5) {
@@ -126,17 +126,17 @@ export function heightAt(x, z) {
     }
   }
 
-  // ivica arene: blago brdo do nevidljivog zida (A-14), iza zida brdo naglo raste
+  // arena edge: soft hill up to the invisible wall (A-14), steeper behind it
   return h + edgeH(x, z);
 }
 
-// visina ivice arene (brdo); korito reke je ukopano u odnosu na nju, pa reka "silazi" niz brdo
+// edge hill height; the river bed is cut into it, so the river runs down the hill
 export function edgeH(x, z) {
   const e = Math.max(0, Math.max(Math.abs(x), Math.abs(z)) - (A - 30));
   return 0.1 * Math.pow(e, 1.35) + 0.03 * Math.pow(Math.max(0, e - 16), 2.4);
 }
 
-// 'water' (dubina u m) ili 'mud' ili null - za usporavanje auta i zabranu postavljanja objekata
+// 'water' (depth in m), 'mud' or null: slows the car and blocks object placement
 export function waterDepthAt(x, z) {
   const inRiver = riverDist(x, z) < RIVER.halfW + 1.5;
   const inLake = lakeDist(x, z) < LAKE.R + 1;
@@ -146,7 +146,7 @@ export function waterDepthAt(x, z) {
 export function inMud(x, z) {
   return MUD.some((m) => Math.hypot(x - m.x, z - m.z) < m.R);
 }
-// zona u kojoj se ne postavljaju kutije/drvece (voda + obale + blato)
+// no-spawn zone for crates/trees (water, shores, mud)
 export function inWaterZone(x, z, margin = 0) {
   return Math.hypot(x - MOUNTAIN.x, z - MOUNTAIN.z) < MOUNTAIN.R + margin
     || riverDist(x, z) < RIVER.halfW + 7 + margin
@@ -156,10 +156,10 @@ export function inWaterZone(x, z, margin = 0) {
 
 export function createTerrain(scene, world, groundMaterial) {
   const E = CFG.cell;
-  const N = Math.round((2 * A) / E);          // broj celija po strani
+  const N = Math.round((2 * A) / E);  // cells per side
   const V = N + 1;
 
-  // ---- vizuelni mesh (flat shading, boja po temenu) ----
+  // visual mesh (flat shading, per-vertex color)
   const pos = new Float32Array(V * V * 3);
   const col = new Float32Array(V * V * 3);
   const c = new THREE.Color();
@@ -175,13 +175,13 @@ export function createTerrain(scene, world, groundMaterial) {
       const wetR = riverDist(x, z), wetL = lakeDist(x, z);
       let mud = false;
       for (const m of MUD) if (Math.hypot(x - m.x, z - m.z) < m.R + 0.8) mud = true;
-      if (h < WATER_Y + edgeH(x, z) - 0.05 && (wetR < RIVER.halfW + 3 || wetL < LAKE.R + 3)) (wetL < LAKE.R + 3 ? c.setRGB(0.10 + rnd * 0.03, 0.17 + rnd * 0.03, 0.11) : c.setRGB(0.26 + rnd * 0.03, 0.27, 0.27)); // dno
-      else if (mud) c.setRGB(0.20 + rnd * 0.03, 0.18 + rnd * 0.02, 0.09);                       // blato (moćvara)
-      else if (wetL < LAKE.R + 12) { const k = smooth(LAKE.R + 12, LAKE.R + 3, wetL); c.setRGB(0.80 + (0.20 - 0.80) * k + rnd * 0.04, 0.56 + (0.30 - 0.56) * k + rnd * 0.04, 0.34 + (0.14 - 0.34) * k); }   // zelenkasto-maslinasto tlo oko mocvare
-      else if (wetR < RIVER.halfW + 4.5) c.setRGB(0.58 + rnd * 0.04, 0.41 + rnd * 0.03, 0.27); // vlazan pesak
-      else if (rampMask(x, z)) c.setRGB(0.60 + rnd * 0.05, 0.32 + rnd * 0.04, 0.19);          // crvena glina
-      else if (h > 7 || mm > A - 17) c.setRGB(0.46 + rnd * 0.05, 0.29 + rnd * 0.03, 0.22); // crvenkasta stena / ivica
-      else c.setRGB(0.80 + rnd * 0.05 - h * 0.012, 0.56 + rnd * 0.05 - h * 0.012, 0.34 + rnd * 0.04 - h * 0.008); // narandzasti pesak
+      if (h < WATER_Y + edgeH(x, z) - 0.05 && (wetR < RIVER.halfW + 3 || wetL < LAKE.R + 3)) (wetL < LAKE.R + 3 ? c.setRGB(0.10 + rnd * 0.03, 0.17 + rnd * 0.03, 0.11) : c.setRGB(0.26 + rnd * 0.03, 0.27, 0.27));  // bed
+      else if (mud) c.setRGB(0.20 + rnd * 0.03, 0.18 + rnd * 0.02, 0.09);  // mud (swamp)
+      else if (wetL < LAKE.R + 12) { const k = smooth(LAKE.R + 12, LAKE.R + 3, wetL); c.setRGB(0.80 + (0.20 - 0.80) * k + rnd * 0.04, 0.56 + (0.30 - 0.56) * k + rnd * 0.04, 0.34 + (0.14 - 0.34) * k); }  // olive green ground around the swamp
+      else if (wetR < RIVER.halfW + 4.5) c.setRGB(0.58 + rnd * 0.04, 0.41 + rnd * 0.03, 0.27);  // wet sand
+      else if (rampMask(x, z)) c.setRGB(0.60 + rnd * 0.05, 0.32 + rnd * 0.04, 0.19);  // red clay
+      else if (h > 7 || mm > A - 17) c.setRGB(0.46 + rnd * 0.05, 0.29 + rnd * 0.03, 0.22);  // reddish rock / edge
+      else c.setRGB(0.80 + rnd * 0.05 - h * 0.012, 0.56 + rnd * 0.05 - h * 0.012, 0.34 + rnd * 0.04 - h * 0.008);  // orange sand
       col[k] = c.r; col[k + 1] = c.g; col[k + 2] = c.b;
     }
   }
@@ -198,26 +198,26 @@ export function createTerrain(scene, world, groundMaterial) {
   geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
   geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
   geo.setIndex(new THREE.BufferAttribute(idx, 1));
-  geo = geo.toNonIndexed();               // za flat shading (boja po temenu ostaje)
+  geo = geo.toNonIndexed();  // needed for flat shading (vertex colors stay)
   geo.computeVertexNormals();
   const mesh = new THREE.Mesh(geo, new THREE.MeshLambertMaterial({ vertexColors: true }));
   mesh.receiveShadow = true;
   scene.add(mesh);
 
   let flowW = null, flowE = null;
-  // ---- voda (samo vizuelna providna povrs; teren iznad nivoa vode je sakriva) ----
+  // water (visual only, transparent; terrain above the water level hides it)
   const waterMat = new THREE.MeshPhongMaterial({
     color: 0x4aa3c0, emissive: 0x123c52, specular: 0xffb070, shininess: 90, transparent: true, opacity: 0.84, depthWrite: false });
   {
     const half = RIVER.halfW + 3.2;
-    // tekstura sa svetlim prugama koja klizi niz reku
+    // texture with light stripes that slides down the river
     const cv = document.createElement('canvas'); cv.width = 64; cv.height = 128;
     const cx = cv.getContext('2d'); cx.fillStyle = '#f2ffff'; cx.fillRect(0, 0, 64, 128);
     for (let i = 0; i < 40; i++) {
       cx.fillStyle = `rgba(255,255,255,${0.5 + Math.random() * 0.5})`;
       cx.fillRect(Math.random() * 60, Math.random() * 128, 1 + Math.random() * 3, 6 + Math.random() * 16);
     }
-    // reka tece sa OBE strane: sa zapadnog i istocnog brda ka sredini mape (voda se penje uz brdo = izvor)
+    // river flows in from BOTH sides toward the middle (water climbs the hill = spring)
     const makeRibbon = (x0, x1) => {
       const pts = [], uvs = [], idx2 = [];
       let vAcc = 0;
@@ -238,9 +238,9 @@ export function createTerrain(scene, world, groundMaterial) {
       const m = new THREE.Mesh(g, mat); m.renderOrder = 1; scene.add(m);
       return tex;
     };
-    flowW = makeRibbon(-A + 1, 0);        // zapad -> sredina (tece ka +x)
-    flowE = makeRibbon(0, A - 1);         // istok -> sredina (tece ka -x)
-    // jezero: nepravilan oblik, tamnozelena mocvarna voda
+    flowW = makeRibbon(-A + 1, 0);  // west -> middle (flows +x)
+    flowE = makeRibbon(0, A - 1);  // east -> middle (flows -x)
+    // lake: irregular shape, dark green swamp water
     const lakeMat = new THREE.MeshPhongMaterial({
       color: 0x2c6a3a, emissive: 0x0b2a14, specular: 0xffb070, shininess: 60, transparent: true, opacity: 0.9, depthWrite: false });
     const lp = [LAKE.x, WATER_Y, LAKE.z], li = [];
@@ -258,7 +258,7 @@ export function createTerrain(scene, world, groundMaterial) {
     scene.add(lake);
   }
 
-  // ---- mocvare: mutna plitka voda + trska ----
+  // swamps: murky shallow water + reeds
   const swampMat = new THREE.MeshPhongMaterial({
     color: 0x4a4a24, specular: 0xffa860, shininess: 40, transparent: true, opacity: 0.78, depthWrite: false });
   const reedGeo = new THREE.ConeGeometry(0.07, 1.3, 4); reedGeo.translate(0, 0.65, 0);
@@ -281,9 +281,9 @@ export function createTerrain(scene, world, groundMaterial) {
   reedPos.forEach(([x, y, z, s], i) => { dm.makeScale(1, s, 1).setPosition(x, y, z); reeds.setMatrixAt(i, dm); });
   scene.add(reeds);
 
-  // ---- fizicki heightfield ----
-  // Heightfield lezi u lokalnoj X-Y ravni (visina = lokalno Z). Rotacijom -90° oko X:
-  // lokalno (x, y, h) -> svet (x, h, -y).  data[i][j]: i duz X, j duz -Z.
+  // physics heightfield
+  // Heightfield lies in the local X-Y plane (height = local Z).
+  // rotated -90° about X: local (x, y, h) -> world (x, h, -y).  data[i][j]: i along X, j along -Z.
   const data = [];
   for (let i = 0; i < V; i++) {
     const row = new Array(V);
@@ -297,7 +297,7 @@ export function createTerrain(scene, world, groundMaterial) {
   body.position.set(-A, 0, A);
   world.addBody(body);
 
-  // nevidljivi zidovi oko arene (rezerva ako se auto popne na ivicu brda)
+  // invisible walls around the arena (backup if the car climbs the edge hill)
   const wallH = 40, wt = 1;
   for (const [x, z, hx, hz] of [[0, -(A - 15), A, wt], [0, A - 15, A, wt], [-(A - 15), 0, wt, A], [A - 15, 0, wt, A]]) {
     const wall = new CANNON.Body({ mass: 0, material: groundMaterial });
@@ -306,7 +306,7 @@ export function createTerrain(scene, world, groundMaterial) {
     world.addBody(wall);
   }
 
-  // animacija toka vode (poziva se iz glavne petlje)
+  // water flow animation (called from the main loop)
   const update = (dt) => { flowW.offset.y -= dt * 0.55; flowE.offset.y += dt * 0.55; };
   return { mesh, body, update };
 }

@@ -1,4 +1,4 @@
-// Brojac srusenih predmeta + tajmer. Predmet se racuna kad se pomeri > 1 m od mesta ili se nagne/prevrne.
+// counts smashed objects: moved over 1 m or tipped over
 import * as CANNON from 'cannon-es';
 
 const POINTS = { crate: 10, barrel: 15, cone: 5 };
@@ -24,7 +24,7 @@ export class Score {
     this._acc += dt;
     if (this._acc < 0.15) return;
     this._acc = 0;
-    const grace = this.settle < 3;      // prvih par sekundi se predmeti "sleguju" na teren - to se ne racuna
+    const grace = this.settle < 3;  // first seconds: everything is still settling, don't count
     for (const it of this.items) {
       if (it.done) continue;
       const b = it.body;

@@ -1,4 +1,4 @@
-// Zidovi od sanduka (instancirano), veliko stenje (staticno), srednje i sitno kamenje (dinamicko).
+// crate walls (instanced), big boulders (static), medium and small rocks (dynamic)
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
 import { heightAt, RAMPS, inWaterZone, WALLS, MOUNTAIN, riverDist } from './terrain.js';
@@ -10,8 +10,8 @@ export class Structures {
   constructor(scene, world, assets, mats) {
     this.scene = scene; this.world = world; this.mats = mats;
     this.R = rng(31337);
-    this.dyn = [];            // { body, home:{p,q}, ... }
-    this.groups = [];         // instancirane grupe: { mesh|meshes, bodies, kind }
+    this.dyn = [];  // { body, home:{p,q}, ... }
+    this.groups = [];  // instanced groups: { mesh|meshes, bodies, kind }
     this._m = new THREE.Matrix4(); this._o = new THREE.Matrix4();
     this._p = new THREE.Vector3(); this._q = new THREE.Quaternion(); this._s = new THREE.Vector3(1, 1, 1);
     this._buildWalls(assets);
@@ -31,12 +31,12 @@ export class Structures {
     return b;
   }
 
-  // ---- zidovi: running bond od sanduka (1.1 m), pocinju "usnuli" da se ne tresu ----
+  // walls: running bond of crates (1.1 m), start asleep so they don't shake
   _buildWalls(assets) {
     const SZ = 1.1, GAP = 0.012, COLS = 9, ROWS = 6, step = SZ + GAP;
     const bodies = [];
     for (const w of WALLS) {
-      const tx = Math.cos(w.tan), tz = Math.sin(w.tan);      // pravac zida
+      const tx = Math.cos(w.tan), tz = Math.sin(w.tan);  // wall direction
       for (let r = 0; r < ROWS; r++) {
         const off = (r % 2) * 0.5;
         const n = r % 2 ? COLS - 1 : COLS;
@@ -52,7 +52,7 @@ export class Structures {
         }
       }
     }
-    // jedan InstancedMesh po delu modela sanduka
+    // one InstancedMesh per crate model part
     const meshes = assets.crate.parts.map((p) => {
       const im = new THREE.InstancedMesh(p.geometry, p.material, bodies.length);
       im.castShadow = true; im.receiveShadow = true; im.frustumCulled = false;
@@ -62,7 +62,7 @@ export class Structures {
     this.groups.push({ meshes, bodies, offsetY: -SZ / 2 });
   }
 
-  // ---- kamenje ----
+  // rocks
   _spot(range = CFG.arena - 28) {
     const R = this.R;
     for (let t = 0; t < 200; t++) {
@@ -87,7 +87,7 @@ export class Structures {
     const mat = new THREE.MeshLambertMaterial({ flatShading: true });
     const col = new THREE.Color();
 
-    // velike stene (staticne): sfere sa vizuelno spljostenim kamenom
+    // big boulders (static): spheres with a flattened look
     const big = [];
     for (let i = 0; i < 14; i++) {
       const [x, z] = this._spot();
@@ -109,7 +109,7 @@ export class Structures {
     });
     this.scene.add(bigMesh);
 
-    // srednje (pokretno, teze) i sitno kamenje
+    // medium (movable, heavy) and small rocks
     const make = (n, rMin, rMax, mass, margin, spotFn = () => this._spot(), asleep = false) => {
       const items = [];
       for (let i = 0; i < n; i++) {
@@ -127,12 +127,12 @@ export class Structures {
       this.scene.add(im);
       this.groups.push({ rocks: items, mesh: im });
     };
-    make(14, 0.55, 0.9, 120, 0.02);      // srednje - mogu da se gurnu
-    make(70, 0.16, 0.32, 6, 0.02);       // kamencici
+    make(14, 0.55, 0.9, 120, 0.02);  // medium, can be pushed
+    make(70, 0.16, 0.32, 6, 0.02);  // pebbles
     this._rockMaker = make; this._palette = palette; this._rockGeo = geo; this._rockMat = mat;
   }
 
-  // ---- planina: stene, sanduci, kamencici i sitni vizuelni detalji ----
+  // mountain: boulders, crates, pebbles and decoration
   _mspot(rMin = 0.2, rMax = 0.92) {
     const R = this.R, M = MOUNTAIN;
     for (let t = 0; t < 300; t++) {
@@ -140,7 +140,7 @@ export class Structures {
       const x = M.x + Math.cos(th) * d, z = M.z + Math.sin(th) * d;
       if (Math.abs(x) > CFG.arena - 22 || Math.abs(z) > CFG.arena - 22) continue;
       if (riverDist(x, z) < 15) continue;
-      if (x > -126 && x < -94 && z > 104 && z < 120 && d < M.plateau + 6) continue;      // skakaonica na vrhu
+      if (x > -126 && x < -94 && z > 104 && z < 120 && d < M.plateau + 6) continue;  // ramp at the top
       return [x, z];
     }
     return [M.x, M.z + M.R * 0.5];
@@ -150,7 +150,7 @@ export class Structures {
     const R = this.R, col = new THREE.Color();
     const palette = this._palette, geo = this._rockGeo, mat = this._rockMat;
 
-    // velike stene (staticne)
+    // big boulders (static)
     const big = [];
     for (let i = 0; i < 34; i++) { const [x, z] = this._mspot(0.15, 0.95); big.push({ x, z, r: 1.1 + R() * 2.4, sx: 1 + R() * 0.4, sy: 0.7 + R() * 0.3, sz: 1 + R() * 0.4, ry: R() * 6 }); }
     const bigMesh = new THREE.InstancedMesh(geo, mat, big.length);
@@ -168,11 +168,11 @@ export class Structures {
     });
     this.scene.add(bigMesh);
 
-    // srednje i sitno kamenje koje se pomera (pocinje "usnulo" da se ne skotrlja samo od sebe)
+    // movable medium and small rocks (asleep at start so they don't roll off)
     this._rockMaker(16, 0.55, 0.9, 120, 0.02, () => this._mspot(0.15, 0.95), true);
     this._rockMaker(60, 0.16, 0.32, 6, 0.02, () => this._mspot(0.12, 0.95), true);
 
-    // nekoliko sanduka razbacanih po padini (instancirano kao zidovi)
+    // a few crates on the slope (instanced like the walls)
     const SZ = 1.1, cb = [];
     for (let i = 0; i < 18; i++) {
       const [x, z] = this._mspot(0.18, 0.9);
@@ -191,7 +191,7 @@ export class Structures {
     });
     this.groups.push({ meshes, bodies: cb, offsetY: -SZ / 2 });
 
-    // vizuelni detalji bez fizike: sitno kamenje (scree) i suvo rastinje
+    // visual only: scree and dry grass
     const pebbles = new THREE.InstancedMesh(geo, mat, 420);
     pebbles.receiveShadow = true; pebbles.frustumCulled = false;
     for (let i = 0; i < 420; i++) {
@@ -235,7 +235,7 @@ export class Structures {
     }
   }
 
-  // usnuli objekti se bude pre nego sto auto stigne - inace se ponasaju kao zid koji ne popusta
+  // wake sleeping objects before the car arrives, otherwise they act like a wall that won't give
   wakeNear(p, r = 15) {
     const r2 = r * r;
     for (const it of this.dyn) {

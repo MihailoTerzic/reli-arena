@@ -1,62 +1,33 @@
-# Reli arena – Three.js + cannon-es
+# Rally Arena
 
-Mala 3D igra: terenski džip, rampe, reka koja silazi sa brda, veliko močvarno jezero, blato i predmeti koji se ruše.
-Grafika: **Three.js**, fizika: **cannon-es**, alati: **Vite** + **Tailwind CSS** (čist JavaScript, bez frejmvorka).
+A small 3D off-road game that runs in the browser. You drive a jeep around a big arena with ramps, a river, a swamp lake and a mountain, and smash everything you can (crates, barrels, cones, rock walls). Built with Three.js for graphics and cannon-es for physics.
 
-## Pokretanje
-Potreban je [Node.js](https://nodejs.org) (LTS, verzija 20.19 ili novija).
+## Controls
+
+**Keyboard**
+- W A S D or arrows: drive
+- Space: handbrake
+- Shift: boost
+- Mouse: look around (click the game first, Esc releases the cursor)
+- F: flip the car back onto its wheels
+- R: reset the car to the start
+- C: look back
+- M: sound on/off
+- Esc: pause
+
+**Phone** (hold it in landscape)
+- Stick on the left: throttle, brake and steering
+- Right side: boost, handbrake and FLIP
+- Top: reset car and menu
+- Drag a finger on the free part of the screen to look around
+
+## Run locally
 
 ```bash
-npm install        # jednom, preuzima biblioteke
-npm run dev        # razvoj: otvori http://localhost:5173 (prikazan je i link za telefon na istoj wifi mreži)
+npm install
+npm run dev
 ```
 
-| Komanda | Šta radi |
-|---|---|
-| `npm run dev` | razvojni server sa trenutnim osvežavanjem |
-| `npm run build` | produkcijski build u `dist/` (ceo folder se može okačiti na Netlify / GitHub Pages) |
-| `npm run preview` | proba produkcijskog builda lokalno |
-| `npm run single` | pravi samostalan `dist/igra.html` (kod, stil i modeli u jednom fajlu, radi dvoklikom bez servera) |
+Then open http://localhost:5173. The terminal also prints a network link you can open on a phone on the same wifi.
 
-## Komande u igri
-| Taster | Akcija |
-|---|---|
-| W A S D / strelice | gas, kočnica/rikverc, skretanje |
-| Space | ručna kočnica (zanos) |
-| Shift | turbo |
-| Miš (posle klika na igru) / točkić | pogled oko auta / zum (Esc oslobađa kursor) |
-| F | okreni auto na točkove |
-| R | vrati auto na početak |
-| C | pogled unazad |
-| M | zvuk uključen/isključen |
-| Esc | pauza (meni) |
-
-Telefon: levo pečurka (gas/kočnica/skretanje), desno turbo, ručna kočnica i FLIP, gore ↺ (vrati auto) i ☰ (meni); kamera se okreće prevlačenjem prsta.
-
-## Struktura
-```
-index.html                 samo HTML (klase iz Tailwind-a), bez stilova i skripti u sebi
-vite.config.js             Vite + Tailwind plugin
-public/models/*.glb        3D modeli (vidi CREDITS.md)
-scripts/single-file.mjs    spaja build u jedan fajl (npm run single)
-src/
-  main.js                  ulazna tačka: povezuje sve delove i vrti glavnu petlju
-  styles/
-    main.css               Tailwind + redosled uvoza
-    theme.css              boje, font, animacije, prilagođene varijante (touch:, short:, narrow:, phone-portrait:)
-    components/            hud.css, menus.css, touch.css – ponovo upotrebljive klase
-  core/                    renderer.js (scena, nebo, sunce), physics.js (cannon-es svet), input.js (tastatura),
-                           assets.js + gameAssets.js (učitavanje modela), config.js, device.js
-  world/                   terrain.js (teren, reka, jezero, planina), props.js (kutije, drveće), rocks.js (zidovi, kamenje), swamp.js
-  game/                    vehicle.js (džip), setup.js (sklapanje sveta), cameraRig.js (GTA kamera + miš),
-                           score.js (poeni)
-  audio/audio.js           procedurni zvuk (bez audio fajlova)
-  ui/                      hud.js, menus.js (START GAME + pauza), touch.js (dodir)
-```
-
-## Podešavanja
-`src/core/config.js`: veličina arene, gravitacija, korak fizike, broj iteracija solvera, `showStartScreen` (false = igra kreće odmah, bez START GAME ekrana).
-
-## Hosting
-`npm run build` pravi folder `dist/` (statički fajlovi). Prevuci `dist` na [Netlify Drop](https://app.netlify.com/drop) ili ga okači na GitHub Pages / Vercel.
-Pre javnog objavljivanja upiši autore i licence modela u `CREDITS.md` (CC-BY traži navođenje autora).
+`npm run build` creates a static `dist/` folder that can be hosted anywhere (Vercel, Netlify, GitHub Pages).

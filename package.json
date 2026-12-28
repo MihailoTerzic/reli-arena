@@ -3,7 +3,7 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
-  "description": "3D reli igra: Three.js (grafika) + cannon-es (fizika), Vite + Tailwind",
+  "description": "3D rally game: Three.js + cannon-es, Vite + Tailwind",
   "scripts": {
     "dev": "vite",
     "build": "vite build",

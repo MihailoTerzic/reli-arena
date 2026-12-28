@@ -4,7 +4,7 @@ import { heightAt, RAMPS, inWaterZone, LAKE, ISLAND, lakeWarp } from './terrain.
 import { bakeParts, tuneMaterials } from '../core/assets.js';
 import { CFG } from '../core/config.js';
 
-// deterministicki "random" da raspored bude isti pri svakom pokretanju
+// seeded random, so the layout is the same every run
 function rng(seed) {
   let s = seed >>> 0;
   return () => ((s = (s * 1664525 + 1013904223) >>> 0) / 4294967296);
@@ -20,11 +20,11 @@ function partsToGroup(parts, cast = true) {
   return g;
 }
 
-// ---------------- DINAMICKI OBJEKTI (kutije, burad, čunjevi, kamenčići) ----------------
+// dynamic objects (crates, barrels, cones, pebbles)
 export class Props {
   constructor(scene, world, assets, materials) {
     this.scene = scene; this.world = world; this.assets = assets; this.mats = materials;
-    this.items = [];   // { body, mesh, home: {pos, quat} }
+    this.items = [];  // { body, mesh, home: {pos, quat} }
     this.rand = rng(7);
     this._build();
   }
@@ -106,7 +106,7 @@ export class Props {
     const A = CFG.arena;
     const BARREL = [0xb8362a, 0xd9741e, 0x7a3a2a, 0xe0a030];
 
-    // nasumicno mesto na terenu, van pocetnog koridora i van ivice arene
+    // random spot: outside the start corridor and the arena edge
     const spot = (range) => {
       for (let i = 0; i < 40; i++) {
         const x = (R() * 2 - 1) * range, z = (R() * 2 - 1) * range;
@@ -116,14 +116,14 @@ export class Props {
       return [range, range];
     };
 
-    // Kutije razbacane nasumicno po celoj areni (neke dvostruko slozene)
+    // crates scattered around the arena (some stacked)
     for (let i = 0; i < 58; i++) {
       const [x, z] = spot(A - 32);
       const y = heightAt(x, z) + 0.02;
       this._crate(x, y, z, R() * Math.PI);
       if (R() < 0.3) this._crate(x + (R() - 0.5) * 0.3, y + 1.1, z + (R() - 0.5) * 0.3, R() * Math.PI);
     }
-    // Pokoja kutija i bure nasumicno oko mesta sletanja svake rampe
+    // a few crates and barrels near each ramp landing
     for (const r of RAMPS) {
       const ux = Math.sin(r.a), uz = -Math.cos(r.a);
       for (let i = 0; i < 6; i++) {
@@ -135,24 +135,24 @@ export class Props {
         else this._barrel(x, y, z, BARREL[Math.floor(R() * 4)]);
       }
     }
-    // Burad po terenu
+    // barrels
     for (let i = 0; i < 20; i++) {
       const [x, z] = spot(A - 32);
       this._barrel(x, heightAt(x, z) + 0.02, z, BARREL[Math.floor(R() * 4)]);
     }
-    // Cunjevi koji oznacavaju stazu od pocetka ka prvoj rampi
+    // cones marking the way from the start to the first ramp
     for (let i = 0; i < 12; i++) {
       for (const side of [-1, 1]) {
         const x = side * 7, z = -6 - i * 2.6;
         this._cone(x, heightAt(x, z) + 0.02, z);
       }
     }
-    // Nekoliko slucajnih cunjeva
+    // a few random cones
     for (let i = 0; i < 14; i++) {
       const [x, z] = spot(A - 32);
       this._cone(x, heightAt(x, z) + 0.02, z);
     }
-    // Sitne kockice razasute po terenu
+    // small cubes on the ground
     for (let i = 0; i < 90; i++) {
       const [x, z] = spot(A - 40);
       if (Math.hypot(x, z) < 4) continue;
@@ -179,10 +179,10 @@ export class Props {
   }
 }
 
-// ---------------- DRVECE (instancirano, staticki cilindri kao trupci) ----------------
+// trees (instanced, logs are static cylinders)
 export function createTrees(scene, world, assets, materials) {
   const R = rng(99);
-  const variants = assets.trees;   // lista { parts, height, width }
+  const variants = assets.trees;  // list of { parts, height, width }
   const placements = variants.map(() => []);
   const tries = 600;
   let placed = 0;
@@ -190,7 +190,7 @@ export function createTrees(scene, world, assets, materials) {
     const lim = CFG.arena - 20;
     const x = (R() * 2 - 1) * lim, z = (R() * 2 - 1) * lim;
     if (Math.hypot(x, z) < 16 || inWaterZone(x, z, 2)) continue;
-    if (Math.abs(x) < 8 && z < 0 && z > -55) continue;  // koridor prema prvoj rampi
+    if (Math.abs(x) < 8 && z < 0 && z > -55) continue;  // corridor to the first ramp
     let blocked = false;
     for (const r of RAMPS) {
       const dx = x - r.x, dz = z - r.z;
@@ -203,10 +203,10 @@ export function createTrees(scene, world, assets, materials) {
     placements[vi].push({ x, z, s: 0.8 + R() * 0.7, rot: R() * Math.PI * 2, solid: true });
     placed++;
   }
-  // gust pojas drveca uz nevidljivi zid (samo za izgled, bez kolizije - zid je iza njega)
+  // dense belt of trees by the invisible wall (visual only, wall is behind it)
   const wallM = CFG.arena - 15.5;
   const triCount = (v) => v.parts.reduce((a, p) => a + (p.geometry.index ? p.geometry.index.count : p.geometry.attributes.position.count) / 3, 0);
-  const light = variants.map((v, i) => i).filter((i) => triCount(variants[i]) < 1500);   // pojas koristi samo lagana drveca
+  const light = variants.map((v, i) => i).filter((i) => triCount(variants[i]) < 1500);  // belt uses only light trees
   for (let s = -CFG.arena + 20; s <= CFG.arena - 20; s += 8) {
     for (const [x, z] of [[s, -wallM], [s, wallM], [-wallM, s], [wallM, s]]) {
       if (inWaterZone(x, z)) continue;
@@ -215,7 +215,7 @@ export function createTrees(scene, world, assets, materials) {
     }
   }
 
-  // drvece u mocvari: veliko drvo na ostrvu, nekoliko u plitkoj vodi i mrtva debla
+  // swamp trees: a big one on the island, a few in shallow water, dead trunks
   const dead = [];
   const swampGreen = [], swampPts = [];
   swampGreen.push({ x: ISLAND.x, z: ISLAND.z, s: 1.25, rot: R() * 6.28, solid: true });
@@ -249,7 +249,7 @@ export function createTrees(scene, world, assets, materials) {
       im.instanceMatrix.needsUpdate = true;
       scene.add(im);
     }
-    // trupac kao staticki cilindar
+    // log as a static cylinder
     for (const o of list) {
       if (!o.solid) continue;
       const r = Math.max(0.3, v.width * o.s * 0.07), h = Math.min(4.5, v.height * o.s * 0.6);

@@ -1,7 +1,7 @@
-// Ucitavanje .glb modela i priprema delova za instanciranje (sanduci, čunjevi, drveće, džip)
+// loads the models and prepares them for instancing
 import { loadModel, stripNonMesh, bakeParts, tuneMaterials } from './assets.js';
 
-// visine pojedinacnih drveca iz paketa (Circle003 je goli stub - posebno se pravi kao "dead")
+// tree heights from the pack, Circle003 is a dead stump so it is handled separately
 const PACK_TREE_HEIGHT = { Circle: 6, Circle001: 7.5, Circle002: 8, Circle004: 5.5, Circle005: 8, Circle006: 6.5, Circle007: 6.5 };
 
 export async function loadGameAssets() {

@@ -1,4 +1,4 @@
-// Tastatura -> stanje komandi. Isto stanje popunjava i ekran na dodir (ui/touch.js).
+// keyboard -> input, touch.js fills the same object
 const KEY_MAP = {
   KeyW: 'up', ArrowUp: 'up', KeyS: 'down', ArrowDown: 'down',
   KeyA: 'left', ArrowLeft: 'left', KeyD: 'right', ArrowRight: 'right',

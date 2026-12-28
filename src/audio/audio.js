@@ -1,4 +1,4 @@
-// Procedurno generisan zvuk (Web Audio): motor, turbo, voda/blato, zanos, udarci, rusenje. Nema audio fajlova.
+// Procedural sound (Web Audio): engine, boost, water/mud, drift, hits, smashing. No audio files.
 export class Sound {
   constructor() { this.ctx = null; this.muted = false; this.enabled = true; this.paused = false; this._t = {}; this._prevGrounded = 0; this._prevVy = 0; }
 
@@ -10,7 +10,7 @@ export class Sound {
     this.master = c.createGain(); this.master.gain.value = this.muted ? 0 : 0.55;
     const comp = c.createDynamicsCompressor();
     this.master.connect(comp); comp.connect(c.destination);
-    // bafer belog suma (2 s)
+    // white noise buffer (2 s)
     const nb = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = nb.getChannelData(0);
     for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
     this.noiseBuf = nb;
@@ -21,7 +21,7 @@ export class Sound {
       src.connect(f); f.connect(g); g.connect(this.master); src.start();
       return { f, g };
     };
-    // motor: pila + kvadrat kroz low-pass
+    // engine: sawtooth + square through a low-pass
     this.eng = { o1: c.createOscillator(), o2: c.createOscillator(), f: c.createBiquadFilter(), g: c.createGain() };
     this.eng.o1.type = 'sawtooth'; this.eng.o2.type = 'square';
     this.eng.f.type = 'lowpass'; this.eng.f.frequency.value = 600; this.eng.g.gain.value = 0;
@@ -41,7 +41,7 @@ export class Sound {
     const c = this.ctx;
     if (!c || this.paused || !this.enabled) { if (c && !this.enabled) this._silence(); return; }
     const now = c.currentTime, sp = Math.abs(jeep.speed);
-    // "stepenice": 5 brzina, obrtaji padaju pri promeni
+    // gear steps: 5 gears, revs drop on shift
     const lims = [0, 5, 10, 16, 23, 40];
     let gi = 0; while (gi < 4 && sp > lims[gi + 1]) gi++;
     const rpm = Math.min(1, (sp - lims[gi]) / (lims[gi + 1] - lims[gi]));
@@ -58,13 +58,13 @@ export class Sound {
     this.water.g.gain.setTargetAtTime(wet * Math.min(1, sp / 9) * 0.32, now, 0.08);
     this.squeal.g.gain.setTargetAtTime(jeep.handbrake && sp > 6 ? 0.12 : 0, now, 0.05);
     this.wind.g.gain.setTargetAtTime(Math.min(1, sp / 34) * 0.07, now, 0.2);
-    // sletanje posle skoka
+    // landing after a jump
     if (this._prevGrounded === 0 && jeep.grounded >= 2 && this._prevVy < -4) this.thud(Math.min(1, -this._prevVy / 14), 90);
     this._prevGrounded = jeep.grounded; this._prevVy = jeep.chassis.velocity.y;
   }
   _silence() { const n = this.ctx.currentTime; for (const g of [this.eng.g, this.turbo.g, this.water.g, this.squeal.g, this.wind.g]) g.gain.setTargetAtTime(0, n, 0.05); }
 
-  // ---- kratki zvuci ----
+  // one-shot sounds
   _gate(key, ms) { const t = performance.now(); if (t - (this._t[key] || 0) < ms) return false; this._t[key] = t; return true; }
   _burst(type, freq, q, vol, dur) {
     const c = this.ctx, s = c.createBufferSource(); s.buffer = this.noiseBuf;

@@ -1,9 +1,9 @@
-/* Tema (boje, font, animacije) i prilagodjene varijante za Tailwind */
-/* ---- tema: boje i font ---- */
+/* Theme (colors, font, animations) and custom Tailwind variants */
+/* theme: colors and font */
 @theme {
   --font-sans: "Segoe UI", system-ui, sans-serif;
-  --color-sand: #f0a36a;       /* boja horizonta / pozadine */
-  --color-ember: #d9691f;      /* glavno narandzasto dugme */
+  --color-sand: #f0a36a;  /* horizon / background color */
+  --color-ember: #d9691f;  /* main orange button */
   --color-gold: #ffd23f;
 
   --animate-go-pulse: go-pulse 2s ease-out infinite;
@@ -23,12 +23,12 @@
   }
 }
 
-/* ---- varijante ---- */
-/* body dobija klasu "touch" kad je uredjaj na dodir (ui/touch.js) */
+/* variants */
+/* body gets the "touch" class on touch devices (ui/touch.js) */
 @custom-variant touch (&:where(.touch, .touch *));
-/* niski ekrani: telefon u pejzazu */
+/* short screens: phone in landscape */
 @custom-variant short (@media (max-height: 480px));
 @custom-variant narrow (@media (max-width: 760px));
-/* telefon drzan uspravno -> "okreni telefon" */
+/* phone held upright -> "rotate your phone" */
 @custom-variant phone-portrait (@media (orientation: portrait) and (pointer: coarse));
 

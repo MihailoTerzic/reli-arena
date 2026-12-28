@@ -1,4 +1,4 @@
-/* START GAME i meni pauze */
+/* START GAME and pause menu */
 @layer components {
   .btn-go {
     @apply cursor-pointer rounded-[14px] border-2 border-[#ffc08a] bg-linear-to-b from-[#f08a3a] to-ember px-[54px] py-[18px]
@@ -10,7 +10,7 @@
     text-shadow: 0 2px 4px rgba(0, 0, 0, .35);
     font-family: inherit;
   }
-  /* spisak kontrola ispod dugmeta */
+  /* controls list under the button */
   .ctl {
     @apply grid grid-cols-[repeat(3,auto)] justify-center gap-x-[26px] gap-y-2.5 rounded-[14px] border border-[rgba(255,190,140,.22)]
       bg-[rgba(25,14,12,.5)] px-[26px] py-4 text-left text-[15px]
@@ -25,7 +25,7 @@
     @apply inline-block min-w-[22px] rounded-md border border-b-[3px] border-white/35 bg-white/16 px-[7px] py-[3px] text-center font-mono text-xs font-bold text-white;
   }
 
-  /* meni pauze */
+  /* pause menu */
   .menu-btn {
     @apply my-2 block w-full cursor-pointer rounded-[9px] border border-white/12 bg-[#3a2d2d] px-4 py-[11px] text-[15px] font-semibold text-white hover:bg-[#4a3a3a]
       short:m-0 short:px-2.5 short:py-[9px] short:text-sm;

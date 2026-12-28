@@ -1,12 +1,12 @@
 @import "tailwindcss";
 
-/* redosled je bitan: tema i varijante moraju pre komponenti koje ih koriste (@apply) */
+/* order matters: theme and variants before the components that use them (@apply) */
 @import "./theme.css";
 @import "./components/hud.css";
 @import "./components/menus.css";
 @import "./components/touch.css";
 
-/* ---- osnova ---- */
+/* base */
 @layer base {
   html, body { @apply m-0 h-full overflow-hidden bg-sand font-sans text-white; }
 }

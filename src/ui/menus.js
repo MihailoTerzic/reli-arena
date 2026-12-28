@@ -1,4 +1,4 @@
-// START GAME ekran i meni pauze (Esc). Simulacija stoji dok je pauza ili dok se ne klikne START GAME.
+// START GAME screen and pause menu (Esc). The sim is frozen while paused or before START GAME.
 import { IS_TOUCH } from '../core/device.js';
 import { clearInput } from '../core/input.js';
 
@@ -14,7 +14,7 @@ export class Menus {
     Object.assign(this, { canvas, sound, input, toast, onResume });
     this.started = !showStart;
     this.paused = showStart;
-    this.ready = !showStart;          // START dugme se ukljucuje tek kad se sve ucita
+    this.ready = !showStart;  // START button is enabled once everything is loaded
     this.pauseEl = $('pause');
     this.startEl = $('start');
     this.soundBtn = $('pause-sound');
@@ -32,14 +32,14 @@ export class Menus {
         if (this.ready && (e.code === 'Enter' || e.code === 'Space')) { e.preventDefault(); this.startGame(); }
         return;
       }
-      if (e.code === 'Escape' && !e.repeat) this.setPaused(!this.paused);   // kad je kursor zakljucan, Esc samo oslobadja kursor (vidi dole)
+      if (e.code === 'Escape' && !e.repeat) this.setPaused(!this.paused);  // with a locked cursor Esc only releases it (see below)
     });
     document.addEventListener('pointerlockchange', () => {
       if (this.started && document.pointerLockElement !== canvas) this.setPaused(true);
     });
   }
 
-  /** Poziva se kad je sve ucitano: pojavljuje se START GAME. */
+  /* Called when everything is loaded: shows START GAME. */
   markReady() {
     this.ready = true;
     if (!this.started) show(this.startEl);
@@ -66,19 +66,19 @@ export class Menus {
     }
   }
 
-  /** Dugme na ekranu (☰) */
+  /* On-screen button (☰) */
   togglePause() { if (this.started) this.setPaused(!this.paused); }
 
   toggleMute(withToast = false) {
     const muted = this.sound.toggleMute();
-    this.soundBtn.textContent = 'Zvuk: ' + (muted ? 'isključen' : 'uključen');
-    if (withToast) this.toast(muted ? 'Zvuk isključen' : 'Zvuk uključen', 1200);
+    this.soundBtn.textContent = 'Sound: ' + (muted ? 'off' : 'on');
+    if (withToast) this.toast(muted ? 'Sound off' : 'Sound on', 1200);
   }
 
   toggleFullscreen() {
     const d = document.documentElement;
     if (document.fullscreenElement) { document.exitFullscreen?.(); return; }
-    try { (d.requestFullscreen?.() || d.webkitRequestFullscreen?.())?.catch?.(() => {}); } catch (e) { /* nije podrzano */ }
-    try { screen.orientation?.lock?.('landscape').catch(() => {}); } catch (e) { /* nije podrzano */ }
+    try { (d.requestFullscreen?.() || d.webkitRequestFullscreen?.())?.catch?.(() => {}); } catch (e) { /* not supported */ }
+    try { screen.orientation?.lock?.('landscape').catch(() => {}); } catch (e) { /* not supported */ }
   }
 }

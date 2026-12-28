@@ -1,4 +1,4 @@
-// Fizicki svet (cannon-es): materijali, kontakti, broadphase
+// cannon-es world and materials
 import * as CANNON from 'cannon-es';
 import { CFG } from './config.js';
 
@@ -8,7 +8,7 @@ export function createPhysics() {
   world.solver.iterations = CFG.solverIterations;
   world.solver.tolerance = 0.001;
   world.defaultContactMaterial.friction = 0.4;
-  // SAP: najbrzi izbor za ovu scenu (GridBroadphase se ruši jer Heightfield ima beskonacan AABB)
+  // SAP works, GridBroadphase crashes with the heightfield
   world.broadphase = new CANNON.SAPBroadphase(world);
 
   const mats = {

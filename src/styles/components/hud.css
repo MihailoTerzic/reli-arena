@@ -1,4 +1,4 @@
-/* Elementi preko igre: pozicioniranje je u index.html (Tailwind), ovde samo zajednicko */
+/* Overlay elements: positioning lives in index.html (Tailwind), only shared bits here */
 @layer components {
   .hud {
     @apply fixed pointer-events-none;

@@ -10,7 +10,7 @@ function b64ToBuffer(b64) {
   return buf.buffer;
 }
 
-// Ucitava .glb: iz ugradjenog base64 (jedan HTML fajl) ili sa servera (models/)
+// load .glb from embedded base64 (single file build) or from the server
 export function loadModel(file) {
   const embedded = window.__MODELS__ && window.__MODELS__[file];
   return new Promise((resolve, reject) => {
@@ -19,27 +19,27 @@ export function loadModel(file) {
   });
 }
 
-// Uklanja kamere/svetla/prazne cvorove koje modeli donose iz Blendera
+// models ship with cameras and lights from Blender, drop them
 export function stripNonMesh(root) {
   const kill = [];
   root.traverse((o) => { if (o.isLight || o.isCamera) kill.push(o); });
   kill.forEach((o) => o.parent && o.parent.remove(o));
 }
 
-// Pretvara model u listu delova {geometry, material} u koordinatama "dna u (0,0,0)",
-// skaliran na zadatu visinu. Takvi delovi se mogu instancirati (jedan draw call po delu).
+// model -> parts {geometry, material}, bottom at (0,0,0), scaled to a height,
+// so it can be instanced
 export function bakeParts(root, targetHeight, { node = null, dropLowerThan = 0 } = {}) {
   const src = node || root;
   src.updateWorldMatrix(true, true);
   const meshes = [];
   src.traverse((o) => { if (o.isMesh) meshes.push(o); });
-  // geometrije u zajednickom koordinatnom sistemu modela
+  // all geometries in the same space
   let items = meshes.map((m) => {
     const g = m.geometry.clone().applyMatrix4(m.matrixWorld);
     g.computeBoundingBox();
     return { g, material: m.material, h: g.boundingBox.max.y - g.boundingBox.min.y };
   });
-  // izbaci niske delove (npr. travnati "humak" u podnozju nekih modela drveca)
+  // drop the grassy mound under some trees
   if (dropLowerThan) {
     const all = new THREE.Box3();
     items.forEach((i) => all.union(i.g.boundingBox));
@@ -58,7 +58,7 @@ export function bakeParts(root, targetHeight, { node = null, dropLowerThan = 0 }
   return { parts, width: Math.max(size.x, size.z) * k, height: targetHeight };
 }
 
-// Zajednicki materijali ne treba da koriste osvetljenje koje "bljestavi" - ujednacavamo
+// no shine, same look for every material
 export function tuneMaterials(parts) {
   for (const p of parts) {
     const m = p.material;
