@@ -1,0 +1,35 @@
+/* START GAME i meni pauze */
+@layer components {
+  .btn-go {
+    @apply cursor-pointer rounded-[14px] border-2 border-[#ffc08a] bg-linear-to-b from-[#f08a3a] to-ember px-[54px] py-[18px]
+      text-[30px] leading-none font-extrabold tracking-[3px] text-white animate-go-pulse
+      hover:from-[#ff9b4d] hover:to-[#e57624] active:scale-[.97]
+      short:px-[38px] short:py-[11px] short:text-[22px]
+      touch:min-w-[220px] touch:animate-none touch:[touch-action:manipulation];
+    box-shadow: 0 8px 30px rgba(0, 0, 0, .45);
+    text-shadow: 0 2px 4px rgba(0, 0, 0, .35);
+    font-family: inherit;
+  }
+  /* spisak kontrola ispod dugmeta */
+  .ctl {
+    @apply grid grid-cols-[repeat(3,auto)] justify-center gap-x-[26px] gap-y-2.5 rounded-[14px] border border-[rgba(255,190,140,.22)]
+      bg-[rgba(25,14,12,.5)] px-[26px] py-4 text-left text-[15px]
+      narrow:grid-cols-[repeat(2,auto)] narrow:gap-x-[18px] narrow:gap-y-2 narrow:px-4 narrow:py-3 narrow:text-[13px]
+      short:gap-x-[18px] short:gap-y-1.5 short:px-3.5 short:py-[9px] short:text-xs;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, .5);
+  }
+  .ctl > div { @apply flex items-center gap-2.5 whitespace-nowrap; }
+  .ctl-keys { @apply touch:hidden; }
+  .ctl-touch { @apply hidden touch:grid; }
+  kbd {
+    @apply inline-block min-w-[22px] rounded-md border border-b-[3px] border-white/35 bg-white/16 px-[7px] py-[3px] text-center font-mono text-xs font-bold text-white;
+  }
+
+  /* meni pauze */
+  .menu-btn {
+    @apply my-2 block w-full cursor-pointer rounded-[9px] border border-white/12 bg-[#3a2d2d] px-4 py-[11px] text-[15px] font-semibold text-white hover:bg-[#4a3a3a]
+      short:m-0 short:px-2.5 short:py-[9px] short:text-sm;
+    font-family: inherit;
+  }
+  .menu-btn-main { @apply border-[#f0903f] bg-ember hover:bg-[#ee7a2c] short:col-span-full; }
+}

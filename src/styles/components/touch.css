@@ -1,0 +1,17 @@
+/* Kontrole za telefon/tablet: dzojstik levo, dugmad desno */
+@layer components {
+  body.touch canvas, body.touch #touch * { touch-action: none; }
+
+  .joy-base {
+    @apply absolute bottom-[max(28px,9vh)] left-[max(34px,6vw)] size-[116px] rounded-full border-2 border-white/30 bg-white/10 transition-colors duration-150;
+  }
+  .joy-base.on { @apply bg-white/20; }
+  .joy-knob { @apply absolute top-1/2 left-1/2 -mt-7 -ml-7 size-14 rounded-full bg-white/55 shadow-[0_2px_8px_rgba(0,0,0,.35)]; }
+
+  .tbtn {
+    @apply pointer-events-auto absolute flex items-center justify-center rounded-full border-2 border-white/45 bg-[rgba(40,28,28,.45)] text-center text-[13px] leading-none font-bold tracking-[.5px] text-white;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .tbtn.down { @apply scale-[.94] border-gold bg-[rgba(255,160,60,.75)]; }
+  .tbtn svg { @apply size-6; }
+}

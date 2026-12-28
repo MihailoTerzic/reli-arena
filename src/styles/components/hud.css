@@ -1,0 +1,8 @@
+/* Elementi preko igre: pozicioniranje je u index.html (Tailwind), ovde samo zajednicko */
+@layer components {
+  .hud {
+    @apply fixed pointer-events-none;
+    text-shadow: 0 1px 3px rgba(0, 0, 0, .6);
+  }
+  .score-num { @apply text-[17px] text-gold touch:text-[11.5px]; }
+}

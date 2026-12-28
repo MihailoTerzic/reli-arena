@@ -1,0 +1,25 @@
+{
+  "name": "reli-arena",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "3D reli igra: Three.js (grafika) + cannon-es (fizika), Vite + Tailwind",
+  "scripts": {
+    "dev": "vite",
+    "build": "vite build",
+    "preview": "vite preview",
+    "single": "vite build && node scripts/single-file.mjs"
+  },
+  "dependencies": {
+    "cannon-es": "0.20.0",
+    "three": "0.188.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.0",
+    "tailwindcss": "^4.1.0",
+    "vite": "^7.0.0"
+  },
+  "engines": {
+    "node": ">=20.19"
+  }
+}
